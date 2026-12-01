@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Build an Apple Silicon (arm64) macOS binary from a crate. Needs Xcode CLT only.
+# Build a macOS binary from a crate. Needs Xcode CLT only.
+# Apple Silicon (arm64) by default; MACOS_TARGET=x86_64-apple-darwin builds for Intel Macs.
 # Wraps it in a .app bundle (icon, Info.plist) and zips that for distribution.
 # The published artifact is the `.app` zip. There is no in-app Mach-O swap.
 #
@@ -30,7 +31,12 @@ fi
 export MACOSX_DEPLOYMENT_TARGET="$deploymentTarget"
 export PATH="$HOME/.cargo/bin:$PATH"
 entitlements="$repoRoot/scripts/macos/RustyTeams.entitlements"
-target="aarch64-apple-darwin"
+target="${MACOS_TARGET:-aarch64-apple-darwin}"
+case "$target" in
+  aarch64-apple-darwin) arch=arm64 ;;
+  x86_64-apple-darwin) arch=x86_64 ;;
+  *) echo "error: MACOS_TARGET=$target, expected aarch64-apple-darwin or x86_64-apple-darwin" >&2; exit 1 ;;
+esac
 
 rustup target add "$target" >/dev/null
 
@@ -55,9 +61,9 @@ else
   output="${candidates[0]}"
 fi
 
-minos="$(vtool -arch arm64 -show-build "$output" | awk '$1 == "minos" { print $2 }')"
+minos="$(vtool -arch "$arch" -show-build "$output" | awk '$1 == "minos" { print $2 }')"
 if [ "$minos" != "$MACOSX_DEPLOYMENT_TARGET" ]; then
-  echo "error: arm64 binary targets macOS ${minos:-unknown}, expected $MACOSX_DEPLOYMENT_TARGET" >&2
+  echo "error: $arch binary targets macOS ${minos:-unknown}, expected $MACOSX_DEPLOYMENT_TARGET" >&2
   exit 1
 fi
 
