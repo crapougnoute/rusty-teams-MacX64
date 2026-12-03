@@ -269,13 +269,15 @@ fn login_launch() -> LoginLaunch {
 }
 
 /// `Some(Opening)` means start the visible window. `None` means leave it alone.
+/// A forced request goes through a visible window too: on macOS the browser stays up after
+/// its window was closed, and `login_window` opens it again when it has no tab.
 fn login_launch_decision(
     current: LoginLaunch,
     visible: bool,
     busy: bool,
     force: bool,
 ) -> Option<LoginLaunch> {
-    if visible || busy {
+    if busy || (visible && !force) {
         return None;
     }
     match current {
@@ -655,8 +657,12 @@ mod tests {
             None
         );
         assert_eq!(
-            login_launch_decision(LoginLaunch::Shown, true, false, true),
+            login_launch_decision(LoginLaunch::Shown, true, false, false),
             None
+        );
+        assert_eq!(
+            login_launch_decision(LoginLaunch::Shown, true, false, true),
+            Some(LoginLaunch::Opening)
         );
         assert_eq!(
             login_launch_decision(LoginLaunch::Shown, false, false, false),

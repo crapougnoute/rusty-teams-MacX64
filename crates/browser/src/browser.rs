@@ -546,7 +546,11 @@ impl Browser {
     /// A guest sign-in passes that tenant's Teams URL.
     pub async fn login_window_at(&self, urls: Vec<String>) -> Result<(), BrowserError> {
         let _guard = self.inner.operation.lock().await;
-        if self.is_visible_managed() && self.is_running().await {
+        // On macOS the browser outlives its last window: no tab means no window to show.
+        if self.is_visible_managed()
+            && self.is_running().await
+            && self.tabs().await.is_ok_and(|tabs| !tabs.is_empty())
+        {
             return Ok(());
         }
         self.inner.wanted.store(true, Ordering::SeqCst);

@@ -141,6 +141,17 @@ async fn login_window_restarts_visible_and_headless_goes_back() {
 }
 
 #[tokio::test]
+async fn login_window_reopens_a_visible_browser_whose_window_was_closed() {
+    // On macOS, closing the last window leaves the browser running with no tab.
+    let harness = harness().await;
+    harness.browser.login_window().await.unwrap();
+    harness.mock.set_urls(&[]);
+    harness.browser.login_window().await.unwrap();
+    assert_eq!(harness.launcher.requests.lock().unwrap().len(), 2);
+    assert_eq!(harness.mock.urls(), [TEAMS]);
+}
+
+#[tokio::test]
 async fn login_window_without_teams_tab_opens_only_teams() {
     let harness = harness().await;
     harness.browser.login_window().await.unwrap();
